@@ -119,6 +119,16 @@ export default {
       agent: new AgentConfig(Number(get('LOCATIONS_INSIDE_PRISON_API_TIMEOUT_RESPONSE', 10000))),
       enabled: get('LOCATIONS_INSIDE_PRISON_API_ENABLED', 'false') === 'true',
     },
+    departments: {
+      url: get('DEPARTMENTS_API_URL', 'http://localhost:8080', requiredInProduction),
+      healthPath: '/health/ping',
+      timeout: {
+        response: Number(get('DEPARTMENTS_API_TIMEOUT_RESPONSE', 10000)),
+        deadline: Number(get('DEPARTMENTS_API_TIMEOUT_DEADLINE', 10000)),
+      },
+      agent: new AgentConfig(Number(get('DEPARTMENTS_API_TIMEOUT_RESPONSE', 10000))),
+      enabled: get('DEPARTMENTS_ENABLED', 'false') === 'true',
+    },
     managingPrisonerApps: {
       url: get('MANAGING_PRISONER_APPS_API_URL', 'http://localhost:8080', requiredInProduction),
       healthPath: '/health/ping',
@@ -179,5 +189,6 @@ export default {
   },
   featureFlags: {
     logMethodPageEnabled: get('LOG_METHOD_PAGE_ENABLED', 'false') === 'true',
+    forwardPageDepartmentsApiEnabled: get('FORWARD_PAGE_DEPARTMENTS_API_ENABLED', 'false') === 'true',
   },
 }

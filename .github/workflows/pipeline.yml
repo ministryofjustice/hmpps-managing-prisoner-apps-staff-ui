@@ -122,6 +122,7 @@ jobs:
           LOCATIONS_INSIDE_PRISON_API_URL: http://localhost:${{ matrix.wiremock_port }}/locationsInsidePrison
           PERSONAL_RELATIONSHIPS_API_URL: http://localhost:${{ matrix.wiremock_port }}/personalRelationships
           DOCUMENT_API_URL: http://localhost:${{ matrix.wiremock_port }}/documentApi
+          DEPARTMENTS_API_URL: http://localhost:${{ matrix.wiremock_port }}/departmentsApi
           OS_PLACES_API_URL: http://localhost:${{ matrix.wiremock_port }}/osPlaces
           COMPONENT_API_URL: http://localhost:${{ matrix.wiremock_port }}/componentApi
         run: nohup npm run start-feature > "$RUNNER_TEMP/start-feature.log" 2>&1 &

@@ -2,10 +2,15 @@ import { ApplicationData } from 'express-session'
 import { ApplicationSearchPayload, AppResponsePayload } from '../@types/managingAppsApi'
 import { MessageVisibility } from '../constants/messageVisibility'
 import ManagingPrisonerAppsApiClient from '../data/managingPrisonerAppsApiClient'
-import { BaseUser } from '../interfaces/hmppsUser'
+import DepartmentsApiClient from '../data/departmentsApiClient'
+import { BaseUser, PrisonUser } from '../interfaces/hmppsUser'
+import config from '../config'
 
 export default class ManagingPrisonerAppsService {
-  constructor(private readonly managingPrisonerAppsApiClient: ManagingPrisonerAppsApiClient) {}
+  constructor(
+    private readonly managingPrisonerAppsApiClient: ManagingPrisonerAppsApiClient,
+    private readonly departmentsApiClient: DepartmentsApiClient,
+  ) {}
 
   async getActiveAgencies(): Promise<string[]> {
     return this.managingPrisonerAppsApiClient.getActiveAgencies()
@@ -89,6 +94,20 @@ export default class ManagingPrisonerAppsService {
 
   async getDepartments(user: BaseUser, appType: string) {
     return this.managingPrisonerAppsApiClient.getDepartments(user.username, appType)
+  }
+
+  async getActiveDepartments(user: PrisonUser, appType: string): Promise<{ id: string; name: string }[] | null> {
+    if (!config.featureFlags.forwardPageDepartmentsApiEnabled) {
+      return this.getDepartments(user, appType)
+    }
+
+    const { activeCaseLoadId } = user
+    if (!activeCaseLoadId) {
+      throw new Error('Active caseload is required to fetch forwarding departments')
+    }
+
+    const departments = await this.departmentsApiClient.getActiveDepartments(activeCaseLoadId, user.username)
+    return departments?.map(department => ({ id: department.slug, name: department.name })) ?? null
   }
 
   async getGroupsAndTypes(user: BaseUser) {

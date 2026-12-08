@@ -2,6 +2,7 @@ import { test, expect } from '../fixtures'
 import { app } from '../../server/testData'
 import ForwardApplicationPage from '../pages/forwardApplicationPage'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
@@ -15,6 +16,7 @@ test.describe('Forward Application Page', () => {
       await resetStubs()
       await auth.stubSignIn()
       await prisonApi.stubGetCaseLoads()
+      await departmentsApi.stubGetActiveDepartments('HMI')
       await managingPrisonerAppsApi.stubGetPrisonerApp({ app })
       await managingPrisonerAppsApi.stubGetGroupsAndTypes()
       await managingPrisonerAppsApi.stubGetDepartments({ appType: app.applicationType.id })

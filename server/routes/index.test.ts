@@ -4,6 +4,11 @@ import { appWithAllRoutes, user } from './testutils/appSetup'
 import AuditService from '../services/auditService'
 import HmppsAuditClient from '../data/hmppsAuditClient'
 import ManagingPrisonerAppsService from '../services/managingPrisonerAppsService'
+import ManagingPrisonerAppsApiClient from '../data/managingPrisonerAppsApiClient'
+import DepartmentsApiClient from '../data/departmentsApiClient'
+import { PrisonUser } from '../interfaces/hmppsUser'
+import { app as application } from '../testData'
+import config from '../config'
 
 jest.mock('../services/auditService')
 
@@ -107,5 +112,71 @@ describe('application route auditing', () => {
     expect(auditService.logAuditEvent).toHaveBeenLastCalledWith(
       expect.objectContaining({ what: 'PRINT_APPLICATION_REPLY_FAILURE' }),
     )
+  })
+})
+
+describe('forward application departments', () => {
+  const originalFlag = config.featureFlags.forwardPageDepartmentsApiEnabled
+  const prisonUser: PrisonUser = { ...user, authSource: 'nomis', staffId: 1234, activeCaseLoadId: 'LEI' }
+  const currentApplication = {
+    ...application,
+    departmentSlug: 'business-hub',
+    assignedGroup: { ...application.assignedGroup, id: 'legacy-business-hub' },
+  }
+  let appsClient: jest.Mocked<ManagingPrisonerAppsApiClient>
+  let departmentsClient: jest.Mocked<DepartmentsApiClient>
+
+  beforeEach(() => {
+    auditService.logAuditEvent.mockResolvedValue(undefined)
+    appsClient = {
+      getPrisonerApp: jest.fn().mockResolvedValue(currentApplication),
+      getGroupsAndTypes: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 1, name: 'Group', appTypes: [{ id: currentApplication.applicationType.id, name: 'Application' }] },
+        ]),
+      getDepartments: jest.fn().mockResolvedValue([
+        { id: 'legacy-business-hub', name: 'Business Hub' },
+        { id: 'legacy-residential', name: 'Residential' },
+      ]),
+      forwardApp: jest.fn().mockResolvedValue(undefined),
+    } as unknown as jest.Mocked<ManagingPrisonerAppsApiClient>
+    departmentsClient = {
+      getActiveDepartments: jest.fn().mockResolvedValue([
+        { slug: 'business-hub', name: 'Business Hub' },
+        { slug: 'residential', name: 'Residential' },
+      ]),
+    } as unknown as jest.Mocked<DepartmentsApiClient>
+    const managingPrisonerAppsService = new ManagingPrisonerAppsService(appsClient, departmentsClient)
+    app = appWithAllRoutes({ services: { auditService, managingPrisonerAppsService }, userSupplier: () => prisonUser })
+  })
+
+  afterEach(() => {
+    config.featureFlags.forwardPageDepartmentsApiEnabled = originalFlag
+  })
+
+  it.each([
+    { enabled: false, value: 'legacy-residential' },
+    { enabled: true, value: 'residential' },
+  ])('uses the correct department source with the flag enabled=$enabled', async ({ enabled, value }) => {
+    config.featureFlags.forwardPageDepartmentsApiEnabled = enabled
+    const path = `/applications/${currentApplication.requestedBy.username}/${currentApplication.id}/forward`
+
+    const response = await request(app).get(path).expect(200)
+    expect(response.text).toContain(`value="${value}"`)
+    if (enabled) {
+      expect(response.text).not.toContain('value="business-hub"')
+      expect(departmentsClient.getActiveDepartments).toHaveBeenCalledWith('LEI', prisonUser.username)
+      expect(appsClient.getDepartments).not.toHaveBeenCalled()
+    } else {
+      expect(appsClient.getDepartments).toHaveBeenCalled()
+      expect(departmentsClient.getActiveDepartments).not.toHaveBeenCalled()
+    }
+
+    await request(app).post(path).type('form').send({ forwardTo: value, forwardingReason: 'Please review' }).expect(302)
+    expect(appsClient.forwardApp).toHaveBeenCalledWith(prisonUser.username, currentApplication.id, value, {
+      message: 'Please review',
+      visibility: 'STAFF_ONLY',
+    })
   })
 })

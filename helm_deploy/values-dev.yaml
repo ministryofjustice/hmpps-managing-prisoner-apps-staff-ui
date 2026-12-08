@@ -25,8 +25,10 @@ generic-service:
     LOCATIONS_INSIDE_PRISON_API_URL: 'https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk'
     PERSONAL_RELATIONSHIPS_API_URL: 'https://personal-relationships-api-dev.hmpps.service.justice.gov.uk'
     DOCUMENT_API_URL: 'https://document-api-dev.hmpps.service.justice.gov.uk'
+    DEPARTMENTS_API_URL: 'https://departments-api-dev.hmpps.service.justice.gov.uk'
     OS_PLACES_API_URL: 'https://api.os.uk/search/places/v1'
     LOG_METHOD_PAGE_ENABLED: 'true'
+    FORWARD_PAGE_DEPARTMENTS_API_ENABLED: 'true'
     ENVIRONMENT_NAME: DEV
     AUDIT_ENABLED: 'true'
     GA4_SITE_ID: 'G-HE5P4PEE48'

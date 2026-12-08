@@ -18,6 +18,7 @@ import ManagingPrisonerAppsApiClient from './managingPrisonerAppsApiClient'
 import PersonalRelationshipsApiClient from './personalRelationshipsApiClient'
 import PrisonApiClient from './prisonApiClient'
 import LocationsInsidePrisonApiClient from './locationsInsidePrisonApiClient'
+import DepartmentsApiClient from './departmentsApiClient'
 
 export const dataAccess = () => {
   const hmppsAuthClient = new AuthenticationClient(
@@ -35,6 +36,7 @@ export const dataAccess = () => {
     personalRelationshipsApiClient: new PersonalRelationshipsApiClient(hmppsAuthClient),
     prisonApiClient: new PrisonApiClient(hmppsAuthClient),
     locationsInsidePrisonApiClient: new LocationsInsidePrisonApiClient(hmppsAuthClient),
+    departmentsApiClient: new DepartmentsApiClient(hmppsAuthClient),
     osPlacesApiClient: new OsPlacesApiClient(logger, config.apis.osPlacesApi),
   }
 }
@@ -49,4 +51,5 @@ export {
   PersonalRelationshipsApiClient,
   PrisonApiClient,
   LocationsInsidePrisonApiClient,
+  DepartmentsApiClient,
 }

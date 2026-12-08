@@ -4,6 +4,9 @@ import { MessageVisibility } from '../constants/messageVisibility'
 import { app, appSearchPayload, user } from '../testData'
 import ManagingPrisonerAppsService from './managingPrisonerAppsService'
 import ManagingPrisonerAppsApiClient from '../data/managingPrisonerAppsApiClient'
+import DepartmentsApiClient from '../data/departmentsApiClient'
+import config from '../config'
+import { PrisonUser } from '../interfaces/hmppsUser'
 
 jest.mock('../data/managingPrisonerAppsApiClient')
 
@@ -11,13 +14,59 @@ describe('ManagingPrisonerAppsService', () => {
   const mockClient = new ManagingPrisonerAppsApiClient(
     {} as AuthenticationClient,
   ) as jest.Mocked<ManagingPrisonerAppsApiClient>
+  const mockDepartmentsClient = { getActiveDepartments: jest.fn() } as unknown as jest.Mocked<DepartmentsApiClient>
   let service: ManagingPrisonerAppsService
 
   beforeEach(() => {
-    service = new ManagingPrisonerAppsService(mockClient)
+    service = new ManagingPrisonerAppsService(mockClient, mockDepartmentsClient)
   })
 
   afterEach(() => jest.clearAllMocks())
+
+  describe('getActiveDepartments', () => {
+    const originalFlag = config.featureFlags.forwardPageDepartmentsApiEnabled
+    const prisonUser: PrisonUser = { ...user, authSource: 'nomis', staffId: 1234, activeCaseLoadId: 'LEI' }
+
+    afterEach(() => {
+      config.featureFlags.forwardPageDepartmentsApiEnabled = originalFlag
+    })
+
+    it('uses the existing department lookup when the flag is disabled', async () => {
+      config.featureFlags.forwardPageDepartmentsApiEnabled = false
+      mockClient.getDepartments.mockResolvedValue([])
+
+      await expect(service.getActiveDepartments(prisonUser, '3')).resolves.toEqual([])
+      expect(mockClient.getDepartments).toHaveBeenCalledWith(user.username, '3')
+      expect(mockDepartmentsClient.getActiveDepartments).not.toHaveBeenCalled()
+    })
+
+    it('uses active departments and maps slugs when the flag is enabled', async () => {
+      config.featureFlags.forwardPageDepartmentsApiEnabled = true
+      mockDepartmentsClient.getActiveDepartments.mockResolvedValue([{ name: 'Residential', slug: 'residential' }])
+      await expect(service.getActiveDepartments(prisonUser, '3')).resolves.toEqual([
+        { id: 'residential', name: 'Residential' },
+      ])
+      expect(mockDepartmentsClient.getActiveDepartments).toHaveBeenCalledWith('LEI', user.username)
+      expect(mockClient.getDepartments).not.toHaveBeenCalled()
+    })
+
+    it('returns null when the Departments API request fails', async () => {
+      config.featureFlags.forwardPageDepartmentsApiEnabled = true
+      mockDepartmentsClient.getActiveDepartments.mockResolvedValue(null)
+
+      await expect(service.getActiveDepartments(prisonUser, '3')).resolves.toBeNull()
+    })
+
+    it('does not call the departments API without an active caseload', async () => {
+      config.featureFlags.forwardPageDepartmentsApiEnabled = true
+      const prisonUserWithoutCaseload: PrisonUser = { ...prisonUser, activeCaseLoadId: undefined }
+
+      await expect(service.getActiveDepartments(prisonUserWithoutCaseload, '3')).rejects.toThrow(
+        'Active caseload is required',
+      )
+      expect(mockDepartmentsClient.getActiveDepartments).not.toHaveBeenCalled()
+    })
+  })
 
   describe('getSupportedPrisonIds', () => {
     it('should fetch a list of active establishments/agencies', async () => {

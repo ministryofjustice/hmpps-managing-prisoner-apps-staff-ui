@@ -17,6 +17,7 @@ export const services = () => {
     personalRelationshipsApiClient,
     prisonApiClient,
     locationsInsidePrisonApiClient,
+    departmentsApiClient,
     osPlacesApiClient,
   } = dataAccess()
   return {
@@ -25,7 +26,7 @@ export const services = () => {
     documentManagementService: new DocumentManagementService(documentManagementApiClient),
     prisonService: new PrisonService(prisonApiClient),
     locationsInsidePrisonService: new LocationsInsidePrisonService(locationsInsidePrisonApiClient),
-    managingPrisonerAppsService: new ManagingPrisonerAppsService(managingPrisonerAppsApiClient),
+    managingPrisonerAppsService: new ManagingPrisonerAppsService(managingPrisonerAppsApiClient, departmentsApiClient),
     personalRelationshipsService: new PersonalRelationshipsService(personalRelationshipsApiClient),
     osPlacesAddressService: new OsPlacesAddressService(logger, osPlacesApiClient),
   }
