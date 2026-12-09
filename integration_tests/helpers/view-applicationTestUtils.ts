@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import documentManagement from '../mockApis/documentManagement'
 import personalRelationships from '../mockApis/personalRelationships'
@@ -44,6 +45,7 @@ export async function visitApplicationPage({
     await resetStubs()
     await auth.stubSignIn()
     await prisonApi.stubGetCaseLoads(activeCaseLoadId)
+    await departmentsApi.stubGetActiveDepartments(activeCaseLoadId)
     await managingPrisonerAppsApi.stubGetActiveAgencies([activeCaseLoadId])
     await prisonApi.stubGetPrisonerByPrisonerNumber('A1234AA')
     await personalRelationships.stubGetRelationships('OFFICIAL_RELATIONSHIP')

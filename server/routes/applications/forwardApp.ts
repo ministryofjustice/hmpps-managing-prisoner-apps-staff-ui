@@ -3,9 +3,11 @@ import { Request, Response, Router } from 'express'
 import { auditEventLoggers } from '@ministryofjustice/hmpps-prisoner-facing-services-utilities'
 import { PATHS } from '../../constants/paths'
 import { URLS } from '../../constants/urls'
+import config from '../../config'
 
 import AuditService from '../../services/auditService'
 import ManagingPrisonerAppsService from '../../services/managingPrisonerAppsService'
+import { PrisonUser } from '../../interfaces/hmppsUser'
 
 import { getAppType } from '../../helpers/application/getAppType'
 import getValidApplicationOrRedirect from '../../utils/getValidApplicationOrRedirect'
@@ -47,7 +49,10 @@ export default function forwardAppRouter({
       }
       const { application, applicationType } = validApplication
 
-      const departments = await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
+      const departments = await managingPrisonerAppsService.getActiveDepartments(
+        user as PrisonUser,
+        applicationType.id.toString(),
+      )
 
       const filteredDepartments = (departments ?? [])
         .filter(dept => dept.id !== application.departmentSlug)
@@ -103,10 +108,19 @@ export default function forwardAppRouter({
       )
       const errors = validateForwardingApplication(forwardTo, forwardingReason)
 
-      const departments = await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
+      const departments = await managingPrisonerAppsService.getActiveDepartments(
+        user as PrisonUser,
+        applicationType.id.toString(),
+      )
 
       const filteredDepartments = (departments ?? [])
-        .filter(dept => dept.id !== application.assignedGroup.id)
+        .filter(
+          dept =>
+            dept.id !==
+            (config.featureFlags.forwardPageDepartmentsApiEnabled
+              ? application.departmentSlug
+              : application.assignedGroup.id),
+        )
         .map(dept => ({
           value: dept.id,
           text: dept.name,
