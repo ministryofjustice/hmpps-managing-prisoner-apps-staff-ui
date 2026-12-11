@@ -4,6 +4,8 @@ import { APPLICATION_STATUS } from '../../server/constants/applicationStatus'
 import ForwardApplicationPage from '../pages/forwardApplicationPage'
 import ViewApplicationPage from '../pages/viewApplicationPage'
 import { filteredApplicationTypes, isWiremock, visitApplicationPage } from '../helpers/view-applicationTestUtils'
+import { newStatusApplication } from '../fixtures/applicationStatus'
+import { expectInProgressUpdate, stubInProgressFlow } from '../helpers/view-application-status-helper'
 import {
   assertAndCaptureHistoryEvents,
   getForwardTargetDepartment,
@@ -201,6 +203,40 @@ test.describe('View Application Page - Forward button visibility', () => {
       targetDepartment,
       testInfo,
     })
+  })
+})
+
+test.describe('Mark application as in progress', () => {
+  const detailUrl = `/applications/${newStatusApplication.requestedBy.username}/${newStatusApplication.id}`
+
+  test.beforeEach(async ({ page, signIn }) => {
+    test.skip(!isWiremock, 'Requires WireMock status transitions and request assertions')
+    await visitApplicationPage({ page, signIn, application: newStatusApplication })
+    await expect(new ViewApplicationPage(page).applicationStatus()).toHaveText('New')
+  })
+
+  test('sends the exact PATCH payload and updates the detail and list status after success', async ({
+    page,
+    applicationsListPage,
+  }) => {
+    await stubInProgressFlow()
+    const viewPage = new ViewApplicationPage(page)
+
+    await viewPage.markAsInProgress().click()
+
+    await expect(page).toHaveURL(`${detailUrl}?markedInProgress=true`)
+    await expect(viewPage.inProgressConfirmation()).toBeVisible()
+    await expect(viewPage.applicationStatus()).toHaveText('In progress')
+    await expect(viewPage.markAsInProgress()).toHaveCount(0)
+    await expectInProgressUpdate()
+
+    await page.goto('/applications')
+    await expect(applicationsListPage.rows()).toHaveCount(1)
+    await expect(applicationsListPage.rows().first()).toContainText('In progress')
+    await applicationsListPage.viewFirstApplication()
+    await expect(page).toHaveURL(new RegExp(`${detailUrl}(\\?|$)`))
+    await expect(viewPage.applicationStatus()).toHaveText('In progress')
+    await expect(viewPage.inProgressConfirmation()).toHaveCount(0)
   })
 })
 

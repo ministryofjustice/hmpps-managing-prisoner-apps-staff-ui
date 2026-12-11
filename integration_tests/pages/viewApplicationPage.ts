@@ -54,6 +54,10 @@ export default class ViewApplicationPage extends AbstractPage {
     return this.page.getByRole('button', { name: 'Mark as in progress' })
   }
 
+  inProgressConfirmation(): PageElement {
+    return this.page.getByText('Application now in progress', { exact: true })
+  }
+
   markAsClosed(): PageElement {
     return this.page.getByRole('button', { name: 'Mark as closed' })
   }

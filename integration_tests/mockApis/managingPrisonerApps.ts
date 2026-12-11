@@ -55,6 +55,23 @@ export default {
       },
     })
   },
+  stubMarkAppInProgress: ({ app }: { app: App }): SuperAgentRequest => {
+    return stubFor({
+      scenarioName: 'mark-application-in-progress',
+      requiredScenarioState: 'Started',
+      newScenarioState: 'IN_PROGRESS',
+      request: {
+        method: 'PATCH',
+        url: `/managingPrisonerApps/v1/prisoners/${app.requestedBy.username}/apps/${app.id}/status`,
+        bodyPatterns: [{ equalToJson: { status: 'IN_PROGRESS' } }],
+      },
+      response: {
+        status: 200,
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        jsonBody: { ...app, status: 'IN_PROGRESS' },
+      },
+    })
+  },
   stubGetAppResponse: ({
     app,
     decision = 'APPROVED',
