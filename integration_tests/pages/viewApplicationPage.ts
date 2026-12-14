@@ -32,6 +32,25 @@ export default class ViewApplicationPage extends AbstractPage {
     return this.page.locator('.govuk-summary-list__row:has-text("Department") .govuk-summary-list__value')
   }
 
+  applicationDetails(): PageElement {
+    return this.page.locator('.govuk-summary-list__row:has(dt:text-is("Details")) .govuk-summary-list__value')
+  }
+
+  changeApplicationDetails(): PageElement {
+    return this.page.getByRole('link', { name: 'Change reason' })
+  }
+
+  async applicationDetailsSnapshot(): Promise<{ department: string; details: string }> {
+    return {
+      department: (await this.department().innerText()).trim(),
+      details: (await this.applicationDetails().innerText()).trim(),
+    }
+  }
+
+  forwardingConfirmation(department: string): PageElement {
+    return this.page.getByText(`Application forwarded to ${department}`, { exact: true })
+  }
+
   prisonerName(): PageElement {
     return this.page.locator('.govuk-summary-list__row:has-text("Prisoner") .govuk-summary-list__value')
   }

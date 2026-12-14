@@ -1,4 +1,5 @@
 import { expect, Page } from '@playwright/test'
+import { App } from '../../server/@types/managingAppsApi'
 import { app } from '../../server/testData'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
@@ -129,8 +130,10 @@ export const runApplicationSubmissionJourney = async ({
   selectApplicationType,
   selectLoggingMethod,
   journey,
+  submittedApp: submittedAppOverride,
 }: { page: Page } & JourneyFixtures & {
     journey: JourneyDefinition
+    submittedApp?: App
   }) => {
   const { id, name, relationshipGroup, details } = journey
 
@@ -171,7 +174,7 @@ export const runApplicationSubmissionJourney = async ({
   await expect(confirmDetailsPage.applicationTypeSummary()).toContainText(name)
   await expect(confirmDetailsPage.summaryRowByLabel('Department')).toContainText('Business Hub')
 
-  const submittedApp = {
+  const submittedApp = submittedAppOverride ?? {
     ...app,
     id: '13d2c453-be11-44a8-9861-21fd8ae6e911',
     requestedBy: { ...app.requestedBy, username: 'A1234AA' },
