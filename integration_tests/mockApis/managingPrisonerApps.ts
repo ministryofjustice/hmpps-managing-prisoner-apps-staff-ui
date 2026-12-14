@@ -29,7 +29,13 @@ export default {
       },
     })
   },
-  stubSubmitPrisonerApp: ({ app }: { app: App }): SuperAgentRequest => {
+  stubSubmitPrisonerApp: ({
+    app,
+    fixedDelayMilliseconds = 0,
+  }: {
+    app: App
+    fixedDelayMilliseconds?: number
+  }): SuperAgentRequest => {
     return stubFor({
       request: {
         method: 'POST',
@@ -37,8 +43,22 @@ export default {
       },
       response: {
         status: 200,
+        fixedDelayMilliseconds,
         headers: { 'Content-Type': 'application/json;charset=UTF-8' },
         jsonBody: app,
+      },
+    })
+  },
+  stubSubmitPrisonerAppFailure: (prisonerId: string): SuperAgentRequest => {
+    return stubFor({
+      request: {
+        method: 'POST',
+        url: `/managingPrisonerApps/v1/prisoners/${prisonerId}/apps`,
+      },
+      response: {
+        status: 500,
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        jsonBody: { message: 'Submission failed' },
       },
     })
   },

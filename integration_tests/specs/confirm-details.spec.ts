@@ -6,10 +6,28 @@ import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
 import ApplicationDetailsPage from '../pages/applicationDetailsPage'
 import ConfirmDetailsPage from '../pages/confirmDetailsPage'
+import ErrorPage from '../pages/errorPage'
+import SubmitApplicationPage from '../pages/submitApplicationPage'
+import getApplicationSubmissionBodies from '../helpers/application-submission-requests'
 import { app } from '../../server/testData'
 
 const targetBaseUrl = process.env.PW_BASE_URL || process.env.DPS_PRISONER_URL || 'http://localhost:3007'
 const isWiremock = process.env.PW_ENV === 'mock' || targetBaseUrl.includes('localhost')
+const submissionDetails = 'Please swap two visiting orders for PIN credit'
+const submittedApp = {
+  ...app,
+  requestedBy: { ...app.requestedBy, username: 'A1234AA' },
+  applicationType: { id: 5, name: 'Swap Visiting Orders (VOs) for PIN Credit' },
+}
+
+const fillSubmissionDetails = async (page: Page) => {
+  const confirmPage = new ConfirmDetailsPage(page)
+  await confirmPage.backLink().click()
+  const detailsPage = new ApplicationDetailsPage(page)
+  await detailsPage.textArea().fill(submissionDetails)
+  await detailsPage.continueButton().click()
+  await expect(confirmPage.summaryRowByLabel('Details')).toContainText(submissionDetails)
+}
 
 type NavigationFixtures = {
   signIn: () => Promise<void>
@@ -114,13 +132,6 @@ test.describe('Confirm Details Page - new application', () => {
   })
 
   test('should successfully submit the application and redirect', async ({ page }) => {
-    const submittedApp = {
-      ...app,
-      id: '13d2c453-be11-44a8-9861-21fd8ae6e911',
-      requestedBy: { ...app.requestedBy, username: 'A1234AA' },
-      applicationType: { id: 5, name: 'Swap Visiting Orders (VOs) for PIN Credit' },
-    }
-
     if (isWiremock) {
       await managingPrisonerAppsApi.stubSubmitPrisonerApp({ app: submittedApp })
       await managingPrisonerAppsApi.stubGetPrisonerApp({ app: submittedApp })
@@ -130,6 +141,62 @@ test.describe('Confirm Details Page - new application', () => {
     await confirmDetailsPage.submitApplicationButton().click()
 
     await expect(page).toHaveURL(/\/log\/submit\/A1234AA\//)
+  })
+
+  test('shows an error and retains entered details for editing and retry after submission fails', async ({ page }) => {
+    test.skip(!isWiremock, 'Requires WireMock submission failure and request assertions')
+    await fillSubmissionDetails(page)
+    await managingPrisonerAppsApi.stubSubmitPrisonerAppFailure('A1234AA')
+    const confirmPage = new ConfirmDetailsPage(page)
+    const errorPage = new ErrorPage(page)
+    const responsePromise = page.waitForResponse(
+      response => response.url().endsWith('/log/confirm') && response.request().method() === 'POST',
+    )
+
+    await confirmPage.submitApplicationButton().click()
+
+    expect((await responsePromise).status()).toBe(500)
+    await expect(page).not.toHaveURL(/\/log\/submit\//)
+    await expect(new SubmitApplicationPage(page).panelTitle()).toHaveCount(0)
+    await expect(errorPage.errorMessage()).toBeVisible()
+    await expect(errorPage.errorMessage()).not.toBeEmpty()
+    expect(await getApplicationSubmissionBodies('A1234AA')).toHaveLength(1)
+
+    await page.goBack()
+    await expect(confirmPage.prisonerSummary()).toContainText('A1234AA')
+    await expect(confirmPage.summaryRowByLabel('Application group')).toContainText('Pin Phone Contact Apps')
+    await expect(confirmPage.applicationTypeSummary()).toContainText('Swap Visiting Orders (VOs) for PIN Credit')
+    await expect(confirmPage.summaryRowByLabel('Department')).toContainText('Business Hub')
+    await expect(confirmPage.summaryRowByLabel('Method')).toContainText('Entered manually')
+    await expect(confirmPage.summaryRowByLabel('Details')).toContainText(submissionDetails)
+    await confirmPage.backLink().click()
+    const detailsPage = new ApplicationDetailsPage(page)
+    await expect(detailsPage.textArea()).toHaveValue(submissionDetails)
+    await detailsPage.continueButton().click()
+
+    await managingPrisonerAppsApi.stubSubmitPrisonerApp({ app: submittedApp })
+    await managingPrisonerAppsApi.stubGetPrisonerApp({ app: submittedApp })
+    await confirmPage.submitApplicationButton().click()
+
+    await expect(new SubmitApplicationPage(page).panelTitle()).toContainText('Application submitted')
+    const requests = await getApplicationSubmissionBodies('A1234AA')
+    expect(requests).toHaveLength(2)
+    expect(requests[0]).toMatchObject({ requests: [{ details: submissionDetails }] })
+    expect(requests[1]).toEqual(requests[0])
+  })
+
+  test('sends only one application submission when the submit button is double-clicked', async ({ page }) => {
+    test.skip(!isWiremock, 'Requires WireMock request assertions')
+    await fillSubmissionDetails(page)
+    await managingPrisonerAppsApi.stubSubmitPrisonerApp({ app: submittedApp, fixedDelayMilliseconds: 1000 })
+    await managingPrisonerAppsApi.stubGetPrisonerApp({ app: submittedApp })
+
+    await new ConfirmDetailsPage(page).submitApplicationButton().dblclick({ delay: 50 })
+
+    await expect(new SubmitApplicationPage(page).panelTitle()).toContainText('Application submitted')
+    const requests = await getApplicationSubmissionBodies('A1234AA')
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({ requests: [{ details: submissionDetails }] })
   })
 
   test('should display the cancel link', async ({ page }) => {
