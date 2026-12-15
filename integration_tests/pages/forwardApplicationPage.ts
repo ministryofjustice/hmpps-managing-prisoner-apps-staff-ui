@@ -10,6 +10,8 @@ export default class ForwardApplicationPage extends AbstractPage {
 
   departmentRadios = () => this.page.locator('input[name="forwardTo"]')
 
+  departmentOption = (name: string) => this.page.getByRole('radio', { name, exact: true })
+
   forwardingReasonField = () => this.page.locator('#forwarding-reason')
 
   submitButton = () => this.page.locator('button[type="submit"]')
