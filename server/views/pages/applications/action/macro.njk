@@ -54,13 +54,13 @@
       class="govuk-!-margin-bottom-7">
       <p class="govuk-body govuk-!-margin-bottom-0">{{ prisonerName }}</p>
       <p class="govuk-body govuk-!-margin-bottom-0">{{ response.cellLocation }}</p>
-      <p class="govuk-body">{{ application.assignedGroup.establishment.name }}</p>
+      <p class="govuk-body">{{ application.requestedBy.location }}</p>
       <p class="govuk-body">{{ todayDate }}</p>
 
       <h1 class="govuk-heading-s">Your application has been {{ response.decision | lower }}.</h1>
 
       {{ renderSummaryList(application, response, applicationType, appLoggedDate) }}
       <p class="govuk-body govuk-!-margin-bottom-0">{{ application.assignedGroup.name }}</p>
-      <p class="govuk-body govuk-!-margin-bottom-0">{{ application.assignedGroup.establishment.name }}</p>
+      <p class="govuk-body govuk-!-margin-bottom-0">{{ application.requestedBy.location }}</p>
     </div>
   {% endmacro %}
