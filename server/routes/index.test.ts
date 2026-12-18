@@ -6,6 +6,7 @@ import HmppsAuditClient from '../data/hmppsAuditClient'
 import ManagingPrisonerAppsService from '../services/managingPrisonerAppsService'
 import ManagingPrisonerAppsApiClient from '../data/managingPrisonerAppsApiClient'
 import DepartmentsApiClient from '../data/departmentsApiClient'
+import DepartmentsService from '../services/departmentsService'
 import { PrisonUser } from '../interfaces/hmppsUser'
 import { app as application } from '../testData'
 import config from '../config'
@@ -147,8 +148,12 @@ describe('forward application departments', () => {
         { slug: 'residential', name: 'Residential' },
       ]),
     } as unknown as jest.Mocked<DepartmentsApiClient>
-    const managingPrisonerAppsService = new ManagingPrisonerAppsService(appsClient, departmentsClient)
-    app = appWithAllRoutes({ services: { auditService, managingPrisonerAppsService }, userSupplier: () => prisonUser })
+    const managingPrisonerAppsService = new ManagingPrisonerAppsService(appsClient)
+    const departmentsService = new DepartmentsService(departmentsClient)
+    app = appWithAllRoutes({
+      services: { auditService, managingPrisonerAppsService, departmentsService },
+      userSupplier: () => prisonUser,
+    })
   })
 
   afterEach(() => {

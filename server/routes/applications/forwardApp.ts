@@ -7,6 +7,7 @@ import config from '../../config'
 
 import AuditService from '../../services/auditService'
 import ManagingPrisonerAppsService from '../../services/managingPrisonerAppsService'
+import DepartmentsService from '../../services/departmentsService'
 import { PrisonUser } from '../../interfaces/hmppsUser'
 
 import { getAppType } from '../../helpers/application/getAppType'
@@ -18,9 +19,11 @@ const PAGE_TITLE = 'Forward this application'
 export default function forwardAppRouter({
   auditService,
   managingPrisonerAppsService,
+  departmentsService,
 }: {
   auditService: AuditService
   managingPrisonerAppsService: ManagingPrisonerAppsService
+  departmentsService: DepartmentsService
 }): Router {
   const router = Router()
 
@@ -49,10 +52,10 @@ export default function forwardAppRouter({
       }
       const { application, applicationType } = validApplication
 
-      const departments = await managingPrisonerAppsService.getActiveDepartments(
-        user as PrisonUser,
-        applicationType.id.toString(),
-      )
+      const useDepartmentsApi = config.featureFlags.forwardPageDepartmentsApiEnabled
+      const departments = useDepartmentsApi
+        ? await departmentsService.getActiveDepartments(user as PrisonUser)
+        : await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
 
       const filteredDepartments = (departments ?? [])
         .filter(dept => dept.id !== application.departmentSlug)
@@ -108,19 +111,13 @@ export default function forwardAppRouter({
       )
       const errors = validateForwardingApplication(forwardTo, forwardingReason)
 
-      const departments = await managingPrisonerAppsService.getActiveDepartments(
-        user as PrisonUser,
-        applicationType.id.toString(),
-      )
+      const useDepartmentsApi = config.featureFlags.forwardPageDepartmentsApiEnabled
+      const departments = useDepartmentsApi
+        ? await departmentsService.getActiveDepartments(user as PrisonUser)
+        : await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
 
       const filteredDepartments = (departments ?? [])
-        .filter(
-          dept =>
-            dept.id !==
-            (config.featureFlags.forwardPageDepartmentsApiEnabled
-              ? application.departmentSlug
-              : application.assignedGroup.id),
-        )
+        .filter(dept => dept.id !== (useDepartmentsApi ? application.departmentSlug : application.assignedGroup.id))
         .map(dept => ({
           value: dept.id,
           text: dept.name,

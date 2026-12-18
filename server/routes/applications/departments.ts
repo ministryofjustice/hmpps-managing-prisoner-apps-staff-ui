@@ -9,6 +9,8 @@ import config from '../../config'
 
 import AuditService from '../../services/auditService'
 import ManagingPrisonerAppsService from '../../services/managingPrisonerAppsService'
+import DepartmentsService from '../../services/departmentsService'
+import { PrisonUser } from '../../interfaces/hmppsUser'
 
 import { updateSessionData } from '../../utils/http/session'
 
@@ -19,9 +21,11 @@ const ERROR_MESSAGE = 'Choose a department'
 export default function departmentsRouter({
   auditService,
   managingPrisonerAppsService,
+  departmentsService,
 }: {
   auditService: AuditService
   managingPrisonerAppsService: ManagingPrisonerAppsService
+  departmentsService: DepartmentsService
 }): Router {
   const router = Router()
 
@@ -56,7 +60,10 @@ export default function departmentsRouter({
       }
 
       const selectedDepartment = applicationData?.department || null
-      const departments = await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
+      const departments = config.featureFlags.logDepartmentDepartmentsApiEnabled
+        ? await departmentsService.getActiveDepartments(user as PrisonUser)
+        : await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
+
       if (!departments) {
         await logFailure({ failureReason: 'Departments not found' })
         return res.redirect(URLS.LOG_APPLICATION_TYPE)
@@ -101,14 +108,16 @@ export default function departmentsRouter({
         return res.redirect(URLS.LOG_APPLICATION_TYPE)
       }
       const selectedDepartment = req.body.department
-      const departments = await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
-      const selectedDepartmentId = departments.find(dept => dept.name === selectedDepartment)?.id
+      const departments = config.featureFlags.logDepartmentDepartmentsApiEnabled
+        ? await departmentsService.getActiveDepartments(user as PrisonUser)
+        : await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
+      const selectedDepartmentId = departments?.find(dept => dept.name === selectedDepartment)?.id
 
       if (!selectedDepartment) {
         await logFailure({ failureReason: 'Validation failed' })
         return res.render(PATHS.LOG_APPLICATION.SELECT_DEPARTMENT, {
           title: 'Select department',
-          departmentOptions: buildDepartmentOptions(departments, null),
+          departmentOptions: buildDepartmentOptions(departments ?? [], null),
           errorMessage: ERROR_MESSAGE,
           applicationType: applicationData.type.name,
           errorSummary: [{ text: ERROR_MESSAGE, href: '#department' }],
