@@ -11,13 +11,26 @@ import { user } from '../testutils/appSetup'
 import config from '../../config'
 
 describe('/log/department', () => {
-  const originalFlag = config.featureFlags.logDepartmentDepartmentsApiEnabled
+  const originalFlag = config.featureFlags.departmentsApiEnabled
   const prisonUser: PrisonUser = { ...user, authSource: 'nomis', staffId: 1234, activeCaseLoadId: 'LEI' }
   const auditService = { logAuditEvent: jest.fn() } as unknown as AuditService
   let managingPrisonerAppsService: jest.Mocked<ManagingPrisonerAppsService>
   let departmentsService: jest.Mocked<DepartmentsService>
   let session: Partial<SessionData>
-  let app: Express
+
+  const buildApp = (isDepartmentsApiEnabled: boolean): Express => {
+    config.featureFlags.departmentsApiEnabled = isDepartmentsApiEnabled
+    const app = express()
+    nunjucksSetup(app)
+    app.use(express.urlencoded({ extended: true }))
+    app.use((req, res, next) => {
+      req.session = session as typeof req.session
+      res.locals.user = prisonUser
+      next()
+    })
+    app.use(departmentsRouter({ auditService, managingPrisonerAppsService, departmentsService }))
+    return app
+  }
 
   beforeEach(() => {
     managingPrisonerAppsService = {
@@ -27,26 +40,14 @@ describe('/log/department', () => {
       getActiveDepartments: jest.fn().mockResolvedValue([{ id: 'business-hub', name: 'Business Hub' }]),
     } as unknown as jest.Mocked<DepartmentsService>
     session = { applicationData: { type: { value: '3', name: 'Application' } } as SessionData['applicationData'] }
-
-    app = express()
-    nunjucksSetup(app)
-    app.use(express.urlencoded({ extended: true }))
-    app.use((req, res, next) => {
-      req.session = session as typeof req.session
-      res.locals.user = prisonUser
-      next()
-    })
-    app.use(departmentsRouter({ auditService, managingPrisonerAppsService, departmentsService }))
   })
 
   afterEach(() => {
-    config.featureFlags.logDepartmentDepartmentsApiEnabled = originalFlag
+    config.featureFlags.departmentsApiEnabled = originalFlag
   })
 
   it('lists active departments from the Departments API when the flag is enabled', async () => {
-    config.featureFlags.logDepartmentDepartmentsApiEnabled = true
-
-    const response = await request(app).get('/log/department').expect(200)
+    const response = await request(buildApp(true)).get('/log/department').expect(200)
 
     expect(response.text).toContain('Business Hub')
     expect(response.text).not.toContain('Legacy Business Hub')
@@ -55,9 +56,7 @@ describe('/log/department', () => {
   })
 
   it('stores the department slug when the flag is enabled', async () => {
-    config.featureFlags.logDepartmentDepartmentsApiEnabled = true
-
-    await request(app).post('/log/department').type('form').send({ department: 'Business Hub' }).expect(302)
+    await request(buildApp(true)).post('/log/department').type('form').send({ department: 'Business Hub' }).expect(302)
 
     expect(session.applicationData).toEqual(
       expect.objectContaining({ department: 'Business Hub', departmentId: 'business-hub' }),
@@ -65,9 +64,7 @@ describe('/log/department', () => {
   })
 
   it('uses the existing department lookup when the flag is disabled', async () => {
-    config.featureFlags.logDepartmentDepartmentsApiEnabled = false
-
-    const response = await request(app).get('/log/department').expect(200)
+    const response = await request(buildApp(false)).get('/log/department').expect(200)
 
     expect(response.text).toContain('Legacy Business Hub')
     expect(managingPrisonerAppsService.getDepartments).toHaveBeenCalledWith(prisonUser, '3')

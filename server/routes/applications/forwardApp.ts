@@ -26,6 +26,7 @@ export default function forwardAppRouter({
   departmentsService: DepartmentsService
 }): Router {
   const router = Router()
+  const isDepartmentsApiEnabled = config.featureFlags.departmentsApiEnabled
 
   router.get(`${URLS.APPLICATIONS}/:prisonerId/:applicationId/forward`, async (req: Request, res: Response) => {
     const { prisonerId, applicationId } = req.params
@@ -52,8 +53,7 @@ export default function forwardAppRouter({
       }
       const { application, applicationType } = validApplication
 
-      const useDepartmentsApi = config.featureFlags.forwardPageDepartmentsApiEnabled
-      const departments = useDepartmentsApi
+      const departments = isDepartmentsApiEnabled
         ? await departmentsService.getActiveDepartments(user as PrisonUser)
         : await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
 
@@ -111,13 +111,14 @@ export default function forwardAppRouter({
       )
       const errors = validateForwardingApplication(forwardTo, forwardingReason)
 
-      const useDepartmentsApi = config.featureFlags.forwardPageDepartmentsApiEnabled
-      const departments = useDepartmentsApi
+      const departments = isDepartmentsApiEnabled
         ? await departmentsService.getActiveDepartments(user as PrisonUser)
         : await managingPrisonerAppsService.getDepartments(user, applicationType.id.toString())
 
       const filteredDepartments = (departments ?? [])
-        .filter(dept => dept.id !== (useDepartmentsApi ? application.departmentSlug : application.assignedGroup.id))
+        .filter(
+          dept => dept.id !== (isDepartmentsApiEnabled ? application.departmentSlug : application.assignedGroup.id),
+        )
         .map(dept => ({
           value: dept.id,
           text: dept.name,

@@ -28,6 +28,7 @@ export default function departmentsRouter({
   departmentsService: DepartmentsService
 }): Router {
   const router = Router()
+  const isDepartmentsApiEnabled = config.featureFlags.departmentsApiEnabled
 
   const buildDepartmentOptions = (departments: { name: string }[], selectedValue: string | null) =>
     departments.map(dept => ({
@@ -60,7 +61,7 @@ export default function departmentsRouter({
       }
 
       const selectedDepartment = applicationData?.department || null
-      const departments = config.featureFlags.logDepartmentDepartmentsApiEnabled
+      const departments = isDepartmentsApiEnabled
         ? await departmentsService.getActiveDepartments(user as PrisonUser)
         : await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
 
@@ -108,7 +109,7 @@ export default function departmentsRouter({
         return res.redirect(URLS.LOG_APPLICATION_TYPE)
       }
       const selectedDepartment = req.body.department
-      const departments = config.featureFlags.logDepartmentDepartmentsApiEnabled
+      const departments = isDepartmentsApiEnabled
         ? await departmentsService.getActiveDepartments(user as PrisonUser)
         : await managingPrisonerAppsService.getDepartments(user, applicationData.type.value)
       const selectedDepartmentId = departments?.find(dept => dept.name === selectedDepartment)?.id
