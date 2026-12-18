@@ -77,7 +77,7 @@
     "@ministryofjustice/frontend-types": "2.1.0",
     "@ministryofjustice/hmpps-npm-script-allowlist": "0.1.0",
     "@ministryofjustice/hmpps-precommit-hooks": "3.1.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.1",
     "@tsconfig/node24": "^24.0.6",
     "@types/bunyan": "^1.8.11",
     "@types/bunyan-format": "^0.2.9",
