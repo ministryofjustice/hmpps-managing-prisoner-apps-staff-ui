@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import personalRelationshipsApi from '../mockApis/personalRelationships'
@@ -33,6 +34,7 @@ async function startApplication(
     await prisonApi.stubGetPrisonerByPrisonerNumber('A1234AA')
     await managingPrisonerAppsApi.stubGetGroupsAndTypes()
     await managingPrisonerAppsApi.stubGetDepartments({ appType: appId })
+    await departmentsApi.stubGetLogDepartments()
     await personalRelationshipsApi.stubGetRelationships(relationshipType)
   }
 
@@ -389,6 +391,7 @@ test.describe('Change Application Page - Legacy company field', () => {
       await managingPrisonerAppsApi.stubOfficialAppTypeWithCompanyField()
       await managingPrisonerAppsApi.stubGetGroupsAndTypes()
       await managingPrisonerAppsApi.stubGetDepartments({ appType: 2 })
+      await departmentsApi.stubGetLogDepartments()
       await personalRelationshipsApi.stubGetRelationships('OFFICIAL_RELATIONSHIP')
     }
 

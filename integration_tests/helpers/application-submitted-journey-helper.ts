@@ -1,6 +1,7 @@
 import { expect, Page } from '@playwright/test'
 import { App } from '../../server/@types/managingAppsApi'
 import { app } from '../../server/testData'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import personalRelationshipsApi from '../mockApis/personalRelationships'
@@ -52,6 +53,7 @@ const navigateToDepartmentPage = async ({
     await prisonApi.stubGetPrisonerByPrisonerNumber('A1234AA')
     await managingPrisonerAppsApi.stubGetGroupsAndTypes()
     await managingPrisonerAppsApi.stubGetDepartments({ appType: appTypeId })
+    await departmentsApi.stubGetLogDepartments()
     if (relationshipGroup) {
       await personalRelationshipsApi.stubGetRelationships(relationshipGroup)
     }
