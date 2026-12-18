@@ -13,6 +13,7 @@ export default function routes({
   locationsInsidePrisonService,
   personalRelationshipsService,
   osPlacesAddressService,
+  departmentsService,
 }: Services): Router {
   const router = Router()
 
@@ -26,6 +27,7 @@ export default function routes({
       locationsInsidePrisonService,
       personalRelationshipsService,
       osPlacesAddressService,
+      departmentsService,
     }),
   )
   router.use('/', staticPagesRoutes(auditService))

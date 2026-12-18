@@ -1,6 +1,7 @@
 import path from 'path'
 import { test, expect } from '../fixtures'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
@@ -31,6 +32,7 @@ test.describe('Check details page - webcam flow', () => {
         await prisonApi.stubGetPrisonerByPrisonerNumber('A1234AA')
         await managingPrisonerAppsApi.stubGetGroupsAndTypes()
         await managingPrisonerAppsApi.stubGetDepartments({ appType: 7 })
+        await departmentsApi.stubGetLogDepartments()
       }
 
       await signIn()

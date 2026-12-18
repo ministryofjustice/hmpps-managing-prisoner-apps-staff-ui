@@ -9,6 +9,7 @@ import PersonalRelationshipsService from '../../services/personalRelationshipsSe
 import PrisonService from '../../services/prisonService'
 import LocationsInsidePrisonService from '../../services/locationsInsidePrisonService'
 import DocumentManagementService from '../../services/documentManagementService'
+import DepartmentsService from '../../services/departmentsService'
 
 import actionAppRouter from './actionApp'
 import appDetailsRouter from './appDetails'
@@ -43,6 +44,7 @@ export default function applicationsRoutes({
   locationsInsidePrisonService,
   personalRelationshipsService,
   osPlacesAddressService,
+  departmentsService,
 }: {
   auditService: AuditService
   managingPrisonerAppsService: ManagingPrisonerAppsService
@@ -51,6 +53,7 @@ export default function applicationsRoutes({
   locationsInsidePrisonService: LocationsInsidePrisonService
   personalRelationshipsService: PersonalRelationshipsService
   osPlacesAddressService?: OsPlacesAddressService
+  departmentsService: DepartmentsService
 }): Router {
   const router = Router()
 
@@ -102,8 +105,8 @@ export default function applicationsRoutes({
   )
   router.use(commentsRouter({ auditService, managingPrisonerAppsService }))
   router.use(confirmAppRouter({ auditService, managingPrisonerAppsService, documentManagementService }))
-  router.use(departmentsRouter({ auditService, managingPrisonerAppsService }))
-  router.use(forwardAppRouter({ auditService, managingPrisonerAppsService }))
+  router.use(departmentsRouter({ auditService, managingPrisonerAppsService, departmentsService }))
+  router.use(forwardAppRouter({ auditService, managingPrisonerAppsService, departmentsService }))
   router.use(groupsRouter({ auditService, managingPrisonerAppsService }))
   router.use(historyRouter({ auditService, managingPrisonerAppsService }))
   router.use(messagesRouter({ auditService, managingPrisonerAppsService }))
