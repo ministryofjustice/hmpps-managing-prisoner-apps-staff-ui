@@ -7,6 +7,8 @@ const activeDepartments = [
   ...departments.map(({ id, name }) => ({ slug: id, name })),
 ]
 
+const logDepartments = departments.map(({ id, name }) => ({ slug: id, name }))
+
 export default {
   stubGetActiveDepartments: (establishmentCode: string): SuperAgentRequest =>
     stubFor({
@@ -18,6 +20,18 @@ export default {
         status: 200,
         headers: { 'Content-Type': 'application/json;charset=UTF-8' },
         jsonBody: activeDepartments,
+      },
+    }),
+  stubGetLogDepartments: (): SuperAgentRequest =>
+    stubFor({
+      request: {
+        method: 'GET',
+        urlPattern: '/departmentsApi/departments/activeAt/.*',
+      },
+      response: {
+        status: 200,
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        jsonBody: logDepartments,
       },
     }),
 }

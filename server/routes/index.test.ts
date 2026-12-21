@@ -6,6 +6,7 @@ import HmppsAuditClient from '../data/hmppsAuditClient'
 import ManagingPrisonerAppsService from '../services/managingPrisonerAppsService'
 import ManagingPrisonerAppsApiClient from '../data/managingPrisonerAppsApiClient'
 import DepartmentsApiClient from '../data/departmentsApiClient'
+import DepartmentsService from '../services/departmentsService'
 import { PrisonUser } from '../interfaces/hmppsUser'
 import { app as application } from '../testData'
 import config from '../config'
@@ -116,7 +117,7 @@ describe('application route auditing', () => {
 })
 
 describe('forward application departments', () => {
-  const originalFlag = config.featureFlags.forwardPageDepartmentsApiEnabled
+  const originalFlag = config.featureFlags.departmentsApiEnabled
   const prisonUser: PrisonUser = { ...user, authSource: 'nomis', staffId: 1234, activeCaseLoadId: 'LEI' }
   const currentApplication = {
     ...application,
@@ -125,6 +126,8 @@ describe('forward application departments', () => {
   }
   let appsClient: jest.Mocked<ManagingPrisonerAppsApiClient>
   let departmentsClient: jest.Mocked<DepartmentsApiClient>
+  let managingPrisonerAppsService: ManagingPrisonerAppsService
+  let departmentsService: DepartmentsService
 
   beforeEach(() => {
     auditService.logAuditEvent.mockResolvedValue(undefined)
@@ -147,19 +150,23 @@ describe('forward application departments', () => {
         { slug: 'residential', name: 'Residential' },
       ]),
     } as unknown as jest.Mocked<DepartmentsApiClient>
-    const managingPrisonerAppsService = new ManagingPrisonerAppsService(appsClient, departmentsClient)
-    app = appWithAllRoutes({ services: { auditService, managingPrisonerAppsService }, userSupplier: () => prisonUser })
+    managingPrisonerAppsService = new ManagingPrisonerAppsService(appsClient)
+    departmentsService = new DepartmentsService(departmentsClient)
   })
 
   afterEach(() => {
-    config.featureFlags.forwardPageDepartmentsApiEnabled = originalFlag
+    config.featureFlags.departmentsApiEnabled = originalFlag
   })
 
   it.each([
     { enabled: false, value: 'legacy-residential' },
     { enabled: true, value: 'residential' },
   ])('uses the correct department source with the flag enabled=$enabled', async ({ enabled, value }) => {
-    config.featureFlags.forwardPageDepartmentsApiEnabled = enabled
+    config.featureFlags.departmentsApiEnabled = enabled
+    app = appWithAllRoutes({
+      services: { auditService, managingPrisonerAppsService, departmentsService },
+      userSupplier: () => prisonUser,
+    })
     const path = `/applications/${currentApplication.requestedBy.username}/${currentApplication.id}/forward`
 
     const response = await request(app).get(path).expect(200)

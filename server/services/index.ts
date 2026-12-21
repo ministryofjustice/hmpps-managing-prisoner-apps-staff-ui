@@ -7,6 +7,7 @@ import DocumentManagementService from './documentManagementService'
 import PrisonService from './prisonService'
 import PersonalRelationshipsService from './personalRelationshipsService'
 import LocationsInsidePrisonService from './locationsInsidePrisonService'
+import DepartmentsService from './departmentsService'
 
 export const services = () => {
   const {
@@ -26,7 +27,8 @@ export const services = () => {
     documentManagementService: new DocumentManagementService(documentManagementApiClient),
     prisonService: new PrisonService(prisonApiClient),
     locationsInsidePrisonService: new LocationsInsidePrisonService(locationsInsidePrisonApiClient),
-    managingPrisonerAppsService: new ManagingPrisonerAppsService(managingPrisonerAppsApiClient, departmentsApiClient),
+    managingPrisonerAppsService: new ManagingPrisonerAppsService(managingPrisonerAppsApiClient),
+    departmentsService: new DepartmentsService(departmentsApiClient),
     personalRelationshipsService: new PersonalRelationshipsService(personalRelationshipsApiClient),
     osPlacesAddressService: new OsPlacesAddressService(logger, osPlacesApiClient),
   }

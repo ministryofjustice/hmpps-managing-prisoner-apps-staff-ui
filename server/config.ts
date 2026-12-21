@@ -189,6 +189,6 @@ export default {
   },
   featureFlags: {
     logMethodPageEnabled: get('LOG_METHOD_PAGE_ENABLED', 'false') === 'true',
-    forwardPageDepartmentsApiEnabled: get('FORWARD_PAGE_DEPARTMENTS_API_ENABLED', 'false') === 'true',
+    departmentsApiEnabled: get('DEPARTMENTS_API_ENABLED', 'false') === 'true',
   },
 }

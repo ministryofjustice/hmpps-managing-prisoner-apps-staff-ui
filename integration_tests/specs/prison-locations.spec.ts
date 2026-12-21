@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
@@ -40,6 +41,7 @@ const navigateToDepartmentPage = async ({
     await prisonApi.stubGetPrisonerByPrisonerNumber('A1234AA')
     await managingPrisonerAppsApi.stubGetGroupsAndTypes()
     await managingPrisonerAppsApi.stubGetDepartments({ appType: appTypeId })
+    await departmentsApi.stubGetLogDepartments()
   }
 
   if (!skipSignIn) {

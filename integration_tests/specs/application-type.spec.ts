@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures'
 import auth from '../mockApis/auth'
+import departmentsApi from '../mockApis/departments'
 import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
@@ -79,6 +80,7 @@ test.describe('Application Type Page', () => {
   test('should select an application type and navigate to department', async ({ page }) => {
     if (isWiremock) {
       await managingPrisonerAppsApi.stubGetDepartments({ appType: 3 })
+      await departmentsApi.stubGetLogDepartments()
     }
 
     const applicationTypePage = new ApplicationTypePage(page)
