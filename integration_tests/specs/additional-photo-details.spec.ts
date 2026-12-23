@@ -5,6 +5,7 @@ import managingPrisonerAppsApi from '../mockApis/managingPrisonerApps'
 import prisonApi from '../mockApis/prison'
 import { resetStubs } from '../mockApis/wiremock'
 import AdditionalPhotoDetailsPage from '../pages/additionalPhotoDetails'
+import PhotoCapturePage from '../pages/photoCapturePage'
 
 const targetBaseUrl = process.env.PW_BASE_URL || process.env.DPS_PRISONER_URL || 'http://localhost:3007'
 const isWiremock = process.env.PW_ENV === 'mock' || targetBaseUrl.includes('localhost')
@@ -40,10 +41,7 @@ test.describe('Additional Photo Details Page', () => {
       await selectLoggingMethod('webcam')
 
       await page.goto('/log/photo-capture')
-      await page.setInputFiles('input[type="file"]', testImagePath)
-
-      // Submit form and wait for navigation to confirm-photo-capture
-      await page.locator('form').evaluate(f => (f as HTMLFormElement).submit())
+      await new PhotoCapturePage(page).uploadPhotoAndSubmit(testImagePath)
       await page.waitForURL(/\/log\/confirm-photo-capture/, { timeout: 10000 })
 
       // Click "Save and continue" to proceed to add-another-photo
@@ -73,5 +71,6 @@ test.describe('Additional Photo Details Page', () => {
     await page.locator('#additionalDetails').fill('a'.repeat(1001))
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(page.locator('.govuk-error-summary')).toBeVisible()
+    await expect(page.locator('.govuk-error-summary')).toContainText('Details must be 1000 characters or less')
   })
 })

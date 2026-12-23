@@ -19,15 +19,15 @@ export default class PhotoCapturePage extends AbstractPage {
   }
 
   fileInput(): PageElement {
-    return this.page.locator('input[type="file"]')
+    return this.page.locator('#hmpps-webcam__webcam-image-input')
   }
 
   webcamErrorPanel(): PageElement {
     return this.page.locator('#hmpps-webcam__photo-capture-container__error')
   }
 
-  async uploadPhotoAndSubmit(filePath: string): Promise<void> {
-    await this.fileInput().setInputFiles(filePath)
-    await this.page.locator('form').evaluate(f => (f as HTMLFormElement).submit())
+  async uploadPhotoAndSubmit(file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+    await this.fileInput().setInputFiles(file)
+    await this.page.locator('form').evaluate(form => (form as HTMLFormElement).submit())
   }
 }
