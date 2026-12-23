@@ -25,6 +25,10 @@ export default class ConfirmPhotoPage extends AbstractPage {
     return this.page.locator('#photo-cropper-container #toggle-crop-button').filter({ hasText: 'Preview' })
   }
 
+  rotateButton(): PageElement {
+    return this.page.getByRole('button', { name: 'Rotate' })
+  }
+
   editPhotoButton(): PageElement {
     // Hidden initially; visible after clicking previewButton to switch to preview mode
     return this.page.locator('#photo-preview-container #toggle-crop-button').filter({ hasText: 'Edit the photo' })
