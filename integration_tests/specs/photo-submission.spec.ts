@@ -1,4 +1,3 @@
-import { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
 import auth from '../mockApis/auth'
 import documentManagement from '../mockApis/documentManagement'
@@ -9,9 +8,15 @@ import AddAnotherPhotoPage from '../pages/addAnotherPhotoPage'
 import AdditionalPhotoDetailsPage from '../pages/additionalPhotoDetails'
 import ConfirmDetailsPhotoPage from '../pages/confirmDetailsPhotoPage'
 import ConfirmPhotoPage from '../pages/confirmPhotoPage'
-import PhotoCapturePage from '../pages/photoCapturePage'
 import ViewApplicationPage from '../pages/viewApplicationPage'
 import getApplicationSubmissionBodies from '../helpers/application-submission-requests'
+import {
+  addPhoto,
+  createPhotoImage,
+  getPreviewImage,
+  getSubmittedImage,
+  uploadPhoto,
+} from '../helpers/photo-submission'
 import { applicationWithPhotos } from '../helpers/view-applicationTestUtils'
 
 const targetBaseUrl = process.env.PW_BASE_URL || process.env.DPS_PRISONER_URL || 'http://localhost:3007'
@@ -22,95 +27,6 @@ const documents = [
   { documentUuid: 'photo-document-1', filename: 'first[photo1].jpg' },
   { documentUuid: 'photo-document-2', filename: 'second[photo2].jpg' },
 ]
-
-const image = async (page: Page, name: string, first: boolean) => {
-  const base64 = await page.evaluate(isFirst => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 120
-    canvas.height = 80
-    const context = canvas.getContext('2d')
-    context.fillStyle = isFirst ? '#ff0000' : '#0000ff'
-    context.fillRect(0, 0, 60, 40)
-    context.fillStyle = isFirst ? '#0000ff' : '#ff0000'
-    context.fillRect(60, 0, 60, 40)
-    context.fillStyle = isFirst ? '#00ff00' : '#ffff00'
-    context.fillRect(0, 40, 60, 40)
-    context.fillStyle = isFirst ? '#ffff00' : '#00ff00'
-    context.fillRect(60, 40, 60, 40)
-    return canvas.toDataURL('image/jpeg', 1).split(',')[1]
-  }, first)
-  return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') }
-}
-
-const submittedImage = async (page: Page) => {
-  return page.locator('#js-cropped-image-input').evaluate(async (input: HTMLInputElement) => {
-    const file = input.files[0]
-    if (!file) return null
-    return {
-      name: file.name,
-      type: file.type,
-      bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
-    }
-  })
-}
-
-const previewImage = async (page: Page) => {
-  return page.locator('#photo-preview').evaluate(async (element: HTMLImageElement) => {
-    await element.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = element.naturalWidth
-    canvas.height = element.naturalHeight
-    const context = canvas.getContext('2d')
-    context.drawImage(element, 0, 0)
-    return {
-      src: element.src,
-      width: element.naturalWidth,
-      height: element.naturalHeight,
-      topLeft: Array.from(context.getImageData(10, 10, 1, 1).data),
-    }
-  })
-}
-
-const uploadPhoto = async (page: Page, file: Awaited<ReturnType<typeof image>>) => {
-  await new PhotoCapturePage(page).fileInput().setInputFiles(file)
-  const captureFile = await new PhotoCapturePage(page).fileInput().evaluate(async (input: HTMLInputElement) => ({
-    name: input.files[0].name,
-    bytes: Array.from(new Uint8Array(await input.files[0].arrayBuffer())),
-  }))
-  expect(captureFile).toEqual({ name: file.name, bytes: Array.from(file.buffer) })
-  await new PhotoCapturePage(page).uploadPhotoAndSubmit(file)
-  await expect(page).toHaveURL(/\/log\/confirm-photo-capture/)
-  await expect(page.locator('cropper-image')).toHaveAttribute(
-    'src',
-    `data:image/jpeg;base64,${file.buffer.toString('base64')}`,
-  )
-  await page.waitForLoadState('load')
-  await page.evaluate(
-    () =>
-      new Promise(resolve => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(resolve)
-        })
-      }),
-  )
-  await expect
-    .poll(async () => (await submittedImage(page))?.name)
-    .toBe(file.name.replace('.jpg', `[photo${file.name === 'first.jpg' ? 1 : 2}].jpg`))
-}
-
-const addPhoto = async (page: Page, file: Awaited<ReturnType<typeof image>>, second: boolean) => {
-  if (second) {
-    const addAnother = new AddAnotherPhotoPage(page)
-    await addAnother.selectYes()
-    await addAnother.continueButton().click()
-    await expect(page).toHaveURL(/\/log\/photo-capture/)
-  }
-  await uploadPhoto(page, file)
-  const confirmed = await submittedImage(page)
-  await new ConfirmPhotoPage(page).saveAndContinue()
-  await expect(page).toHaveURL(second ? /\/log\/additional-photo-details/ : /\/log\/add-another-photo/)
-  return Buffer.from(confirmed.bytes)
-}
 
 test.describe('Photo application submission', () => {
   test.beforeEach(
@@ -164,7 +80,7 @@ test.describe('Photo application submission', () => {
           ]),
       )
 
-      const files = [await image(page, 'first.jpg', true), await image(page, 'second.jpg', false)]
+      const files = [await createPhotoImage(page, 'first.jpg', true), await createPhotoImage(page, 'second.jpg', false)]
       const submittedFiles = [await addPhoto(page, files[0], false)]
       if (count === 2) {
         submittedFiles.push(await addPhoto(page, files[1], true))
@@ -227,19 +143,19 @@ test.describe('Photo application submission', () => {
   }
 
   test('rotates the preview and submits the transformed bytes', async ({ page }) => {
-    const file = await image(page, 'first.jpg', true)
+    const file = await createPhotoImage(page, 'first.jpg', true)
     await uploadPhoto(page, file)
     const confirm = new ConfirmPhotoPage(page)
-    const original = await previewImage(page)
+    const original = await getPreviewImage(page)
     expect(original.width).toBeGreaterThan(original.height)
     await confirm.rotateButton().click()
-    await expect.poll(async () => (await previewImage(page)).src).not.toBe(original.src)
-    const rotated = await previewImage(page)
+    await expect.poll(async () => (await getPreviewImage(page)).src).not.toBe(original.src)
+    const rotated = await getPreviewImage(page)
     expect(rotated.height).toBeGreaterThan(rotated.width)
     expect(Math.max(rotated.width, rotated.height)).toBeGreaterThanOrEqual(1399)
     expect(Math.max(rotated.width, rotated.height)).toBeLessThanOrEqual(1400)
     expect(rotated.topLeft[1]).toBeGreaterThan(rotated.topLeft[0])
-    const transformed = await submittedImage(page)
+    const transformed = await getSubmittedImage(page)
     expect(transformed.name).toBe('first[photo1].jpg')
     expect(transformed.type).toBe('image/jpeg')
     expect(transformed.bytes).not.toEqual(Array.from(file.buffer))
@@ -256,23 +172,23 @@ test.describe('Photo application submission', () => {
   })
 
   test('crops the preview and submits the transformed bytes', async ({ page }) => {
-    const file = await image(page, 'first.jpg', true)
+    const file = await createPhotoImage(page, 'first.jpg', true)
     await uploadPhoto(page, file)
     const confirm = new ConfirmPhotoPage(page)
-    const original = await previewImage(page)
+    const original = await getPreviewImage(page)
     const handle = page.locator('cropper-handle[action="se-resize"]')
     const box = await handle.boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width / 2 - 65, box.y + box.height / 2 - 10, { steps: 8 })
     await page.mouse.up()
-    await expect.poll(async () => (await previewImage(page)).src).not.toBe(original.src)
-    const cropped = await previewImage(page)
+    await expect.poll(async () => (await getPreviewImage(page)).src).not.toBe(original.src)
+    const cropped = await getPreviewImage(page)
     expect(Math.max(cropped.width, cropped.height)).toBeGreaterThanOrEqual(1399)
     expect(Math.max(cropped.width, cropped.height)).toBeLessThanOrEqual(1400)
     expect(cropped.height).not.toBe(original.height)
     expect(cropped.width / cropped.height).not.toBeCloseTo(original.width / original.height, 1)
-    const transformed = await submittedImage(page)
+    const transformed = await getSubmittedImage(page)
     expect(transformed.bytes).not.toEqual(Array.from(file.buffer))
     expect(Buffer.from(transformed.bytes)).toEqual(Buffer.from(cropped.src.split(',')[1], 'base64'))
     await confirm.previewButton().click()
