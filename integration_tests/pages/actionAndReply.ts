@@ -22,6 +22,14 @@ export default class ActionAndReplyPage extends AbstractPage {
     return this.page.locator('.govuk-radios').first()
   }
 
+  form(): PageElement {
+    return this.page.locator('form#action-and-reply-form')
+  }
+
+  decisionInputs(): PageElement {
+    return this.page.locator('input[name="decision"]')
+  }
+
   selectAction(action: 'APPROVED' | 'DECLINED' | 'REJECTED'): PageElement {
     return this.page.locator(`input[name="decision"][value="${action}"]`)
   }

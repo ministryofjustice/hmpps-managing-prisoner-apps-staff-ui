@@ -49,4 +49,8 @@ export default class MessagesPage extends AbstractPage {
   commentsSectionHeading(): PageElement {
     return this.page.getByRole('heading', { name: 'Messages and replies' })
   }
+
+  visibilityModalTrigger(): PageElement {
+    return this.page.locator('#visibility-modal-trigger')
+  }
 }
