@@ -12,6 +12,18 @@ export default class ViewApplicationPage extends AbstractPage {
     await this.page.locator('.moj-sub-navigation').waitFor()
   }
 
+  heading(name: string): PageElement {
+    return this.page.getByRole('heading', { level: 1, name })
+  }
+
+  statusTag(): PageElement {
+    return this.page.locator('main .govuk-tag')
+  }
+
+  applicationTab(): PageElement {
+    return this.page.getByRole('link', { name: 'Application', exact: true })
+  }
+
   pageTitle(): Promise<string> {
     return this.page.title()
   }
@@ -78,7 +90,9 @@ export default class ViewApplicationPage extends AbstractPage {
   }
 
   markAsClosed(): PageElement {
-    return this.page.getByRole('button', { name: 'Mark as closed' })
+    return this.page
+      .getByRole('button', { name: 'Mark as closed' })
+      .or(this.page.getByRole('link', { name: 'Mark as closed' }))
   }
 
   forwardApplication(): PageElement {
