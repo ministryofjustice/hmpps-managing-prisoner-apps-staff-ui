@@ -53,4 +53,12 @@ export default class MessagesPage extends AbstractPage {
   visibilityModalTrigger(): PageElement {
     return this.page.locator('#visibility-modal-trigger')
   }
+
+  confirmationDialog(): PageElement {
+    return this.page.getByRole('dialog', { name: 'Are you sure you want to send this to a prisoner?' })
+  }
+
+  cancelConfirmation(): PageElement {
+    return this.confirmationDialog().locator('#visibility-modal-cancel')
+  }
 }
