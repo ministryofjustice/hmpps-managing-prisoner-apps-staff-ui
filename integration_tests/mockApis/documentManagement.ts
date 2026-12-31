@@ -3,6 +3,23 @@ import { stubFor } from './wiremock'
 import { mockDocument, mockDocuments } from '../../server/testData/documents/document'
 
 export default {
+  stubUploadDocument: ({ documentUuid, filename }: { documentUuid: string; filename: string }): SuperAgentRequest => {
+    return stubFor({
+      request: {
+        method: 'POST',
+        urlPathPattern: '/documentApi/documents/PRISONER_APPLICATION/.*',
+        multipartPatterns: [
+          { matchingType: 'ANY', headers: { 'Content-Disposition': { contains: `filename="${filename}"` } } },
+        ],
+      },
+      response: {
+        status: 200,
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        jsonBody: { ...mockDocument, documentUuid, documentFilename: filename, filename, mimeType: 'image/jpeg' },
+      },
+    })
+  },
+
   stubGetDocument: ({ documentUuid }: { documentUuid: string }): SuperAgentRequest => {
     const document = mockDocuments.find(doc => doc.documentUuid === documentUuid) || {
       ...mockDocument,

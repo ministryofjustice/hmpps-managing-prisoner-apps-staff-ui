@@ -18,6 +18,10 @@ export default class ApplicationDetailsPage extends AbstractPage {
     return this.page.locator('.govuk-caption-xl')
   }
 
+  form(): PageElement {
+    return this.page.locator('form#log-swap-vos-pin-credit-details')
+  }
+
   textArea(): PageElement {
     return this.page.locator('textarea#details')
   }

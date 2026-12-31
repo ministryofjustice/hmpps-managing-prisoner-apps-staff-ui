@@ -18,6 +18,10 @@ export default class CommentsPage extends AbstractPage {
     return this.page.locator('.moj-sub-navigation__item a[aria-current="page"]')
   }
 
+  commentsHeading(): PageElement {
+    return this.page.getByRole('heading', { name: 'Comments and replies' })
+  }
+
   commentBox(): PageElement {
     return this.page.locator('#comment')
   }
